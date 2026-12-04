@@ -137,6 +137,42 @@ footer{border-top:1px solid var(--line);background:#eff0e7}
 @media(prefers-reduced-motion:no-preference){a,button{transition:background-color .18s,color .18s}}
 @media(max-width:900px){.catalog-controls{grid-template-columns:1fr 1fr}.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.nav-tools{gap:9px}.nav nav{column-gap:13px;row-gap:6px}.nav nav a{font-size:13px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.service-grid,.editorial{grid-template-columns:1fr}.service-grid article{padding:18px}.catalog-controls{gap:9px;padding:10px}.catalog-search{grid-column:1/-1}.checkbox{grid-column:1/-1;min-height:25px}.hero h1{font-size:clamp(34px,8vw,52px)}.foot-links{margin-top:17px}.section-block{margin-top:32px}}
+.journal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.journal-card{min-width:0;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column}
+.journal-image{display:block;overflow:hidden}
+.journal-image .product-photo{aspect-ratio:1.75}
+.journal-card>div{padding:19px;display:flex;flex:1;flex-direction:column;align-items:flex-start}
+.journal-card h3{margin:3px 0 8px}
+.journal-card h3 a{text-decoration:none}
+.journal-card h3 a:hover{text-decoration:underline}
+.journal-card p:not(.card-kicker){color:var(--muted);max-width:38ch}
+.read-more{margin-top:auto;font-size:14px;font-weight:650}
+.journal-lead{display:grid;grid-template-columns:minmax(200px,1fr) 1.65fr;gap:clamp(18px,4vw,48px);background:var(--lav);align-items:center}
+.journal-lead .product-photo{width:100%;aspect-ratio:1.42}
+.journal-lead>div{padding:22px 24px 22px 0}
+.journal-lead h1{font-size:clamp(34px,4.6vw,66px)}
+.journal-body{padding-top:27px}
+.gift-section{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.35fr);gap:clamp(18px,3vw,34px);background:#efe8d9;padding:clamp(17px,3vw,38px);align-items:center}
+.gift-intro p:not(.eyebrow){color:var(--muted);max-width:34ch}
+.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.offer-panel{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1fr);margin:46px 0;background:#e6eadb;overflow:hidden}
+.offer-number{display:grid;place-items:center;min-height:210px;color:#faf8ee;background:#284735;font:clamp(68px,11vw,168px)/1 var(--serif);letter-spacing:-.08em;padding:12px 25px 20px 11px}
+.offer-copy{padding:clamp(22px,4vw,50px)}
+.offer-copy h2{font-size:clamp(29px,4vw,51px);max-width:17ch;margin-bottom:12px}
+.offer-copy p:not(.eyebrow){color:var(--muted);max-width:41ch}
+.order-panel .actions{align-items:center}
+.order-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 22px;padding:0;list-style-position:inside}
+.order-steps li{background:white;border:1px solid var(--line);padding:17px}
+.order-steps li::marker{font-weight:700;color:var(--violet)}
+.order-steps span{display:block;margin:4px 0 0;color:var(--muted);font-size:14px}
+.order-prices{margin:0 0 15px}
+.order-prices>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:5px}
+.order-prices dd{margin:0;white-space:nowrap;font-weight:650}
+.order-total{border-top:1px solid var(--line);padding-top:8px;font-weight:700}
+.order-saving{color:var(--violet)}
+.offer-toggle{display:block;margin:0 0 12px;padding:0;border:0;background:none;color:var(--violet);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+@media(max-width:740px){.journal-grid,.order-steps{grid-template-columns:1fr}.journal-card{display:grid;grid-template-columns:minmax(100px,.6fr) 1fr}.journal-image .product-photo{height:100%;aspect-ratio:auto}.gift-section{grid-template-columns:1fr}.offer-panel{margin:32px 0}}
+@media(max-width:520px){.offer-panel,.journal-lead{grid-template-columns:1fr}.offer-number{min-height:120px}.journal-lead .product-photo{height:155px;aspect-ratio:auto}.journal-lead>div{padding:0 18px 16px}.journal-card>div{padding:12px}.journal-card h3{font-size:22px}}
 </style>
   
   
@@ -287,10 +323,12 @@ const kinds = { all: "Любое назначение", wash: "Очищение"
 const shop = "https://somelove.ru";
 const main = document.querySelector("main");
 const statusLine = document.querySelector("#status");
-const currency = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
+const currency = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const money = amount => currency.format(amount);
 const cartKey = "somelove-academic-cart-v1";
 const favoritesKey = "somelove-academic-favorites";
+const offerKey = "somelove-demo-offer";
+const offerPercent = 5;
 const storage = {
   get(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -308,6 +346,7 @@ const savedFavorites = storage.get(favoritesKey);
 const favorites = new Set(Array.isArray(savedFavorites) ? savedFavorites.filter(key => Object.hasOwn(products, key)) : []);
 const catalogFilter = { category: "all", kind: "all", query: "", sort: "default", fragranceFree: false };
 let shipping = "pickup";
+let offerActive = storage.get(offerKey) === true;
 let focusSearch = false;
 let messageTimeout;
 
@@ -329,6 +368,21 @@ function cartQuantity() {
 
 function cartTotal() {
   return Object.entries(cart).reduce((sum, [key, count]) => sum + products[key].price * count, 0);
+}
+
+function pricing() {
+  const subtotalCents = cartTotal() * 100;
+  const savingCents = offerActive ? Math.round(subtotalCents * offerPercent / 100) : 0;
+  return { subtotal: subtotalCents / 100, saving: savingCents / 100, total: (subtotalCents - savingCents) / 100 };
+}
+
+function priceDetails() {
+  const {subtotal, saving, total} = pricing();
+  return `<dl class="order-prices">
+    <div><dt>Товары</dt><dd>${money(subtotal)}</dd></div>
+    ${saving ? `<div class="order-saving"><dt>Учебная скидка ${offerPercent}%</dt><dd>−${money(saving)}</dd></div>` : ""}
+    <div class="order-total"><dt>К оплате в демо, без доставки</dt><dd>${money(total)}</dd></div>
+  </dl>`;
 }
 
 function updateCounters() {
@@ -377,6 +431,55 @@ function services() {
   </div>`;
 }
 
+const articles = {
+  inci: {
+    title: "Как читать состав INCI", image: "foam", topic: "Состав",
+    lead: "Что можно узнать по списку ингредиентов и где проверить ароматические компоненты.",
+    paragraphs: [
+      "INCI — международная номенклатура косметических ингредиентов. На витрине список находится внутри карточки товара. Перед покупкой сопоставьте карточку с маркировкой на упаковке конкретного объёма.",
+      "Если выбираете уход без отдушки, сверяйте и описание аромата, и перечень компонентов. Эфирные масла указываются собственными названиями. На витрине отдельный фильтр отбирает четыре позиции, для которых производитель заявляет отсутствие этих компонентов."
+    ],
+    destination: "#catalog/baby", link: "Посмотреть подборку для малышей"
+  },
+  formats: {
+    title: "Как выбрать объём", image: "mini", topic: "Выбор средства",
+    lead: "Когда удобен дорожный формат и как сравнить две упаковки.",
+    paragraphs: [
+      "Мини-версия удобна в дороге или для первого знакомства со средством. Большая упаковка может стоить меньше в пересчёте на 100 мл, даже если итоговая цена товара выше.",
+      "В демонстрационной витрине 200 мл молочка стоят 2 790 ₽, то есть 1 395 ₽ за 100 мл. Дорожный объём 100 мл стоит 1 590 ₽. Это справочные цены для сравнения. Проверьте предложение по ссылке на производителя перед покупкой."
+    ],
+    destination: "#product/mini", link: "Открыть дорожный формат"
+  },
+  packaging: {
+    title: "Куда сдавать упаковку", image: "oil", topic: "Упаковка",
+    lead: "Что означают 21 PAP, 5 PP и 2 HDPE и как подготовить пустую тару.",
+    paragraphs: [
+      "На карточках некоторых средств Somelove указаны три кода: 21 PAP для картона, 5 PP для полипропилена и 2 HDPE для полиэтилена высокой плотности.",
+      "Перед сдачей проверьте, какие фракции принимает ваш пункт. Отделите части друг от друга и подготовьте их по правилам местного оператора. Маркировка помогает распознать материал, а фактический приём зависит от местной инфраструктуры."
+    ],
+    destination: "#product/oil", link: "Посмотреть маркировку в карточке"
+  }
+};
+
+function articleCards() {
+  return `<div class="journal-grid">${Object.entries(articles).map(([key, article]) => `<article class="journal-card">
+    <a class="journal-image" href="#guide/${key}" aria-label="${article.title}">${photo(article.image)}</a>
+    <div><p class="card-kicker">${article.topic}</p><h3><a href="#guide/${key}">${article.title}</a></h3><p>${article.lead}</p>
+    <a class="read-more" href="#guide/${key}" aria-label="Читать статью: ${article.title}">Читать →</a></div>
+  </article>`).join("")}</div>`;
+}
+
+function offerPanel() {
+  return `<section class="offer-panel" aria-labelledby="offer-title">
+    <div class="offer-number" aria-hidden="true">−${offerPercent}%</div>
+    <div class="offer-copy"><p class="eyebrow">Учебная акция</p>
+      <h2 id="offer-title">Проверьте скидку ${offerPercent}% в корзине</h2>
+      <p>Скидка пересчитается автоматически. Электронная почта, телефон и оплата не требуются.</p>
+      <button class="button" type="button" data-offer="${offerActive ? "continue" : "apply"}">${offerActive ? "К покупкам со скидкой →" : "Активировать скидку →"}</button>
+    </div>
+  </section>`;
+}
+
 function home() {
   const links = Object.entries(categories).slice(1).map(([key, [title, image, note]]) =>
     `<a class="category-tile" href="#catalog/${key}">${photo(image)}<strong>${title}</strong><span>${note}</span></a>`).join("");
@@ -391,7 +494,16 @@ function home() {
   <section class="section-block"><div class="section-head"><h2>Уход для чувствительной кожи</h2><a href="#catalog/baby">Смотреть подборку →</a></div>
     <div class="grid">${cards(["gel", "milk", "mini", "oil"])}</div></section>
   <section class="section-block"><h2>Почему Somelove</h2>${services()}</section>
-  <section class="guide-callout"><div><h2>Как выбрать средство</h2><p>Где найти состав, о чём говорит тест и как рассортировать упаковку.</p></div><a class="button secondary" href="#guide">Читать журнал</a></section>`;
+  <section class="section-block"><div class="section-head"><h2>Полезные советы</h2><a href="#guide">Весь журнал →</a></div>${articleCards()}</section>
+  <section class="section-block gift-section"><div class="gift-intro"><p class="eyebrow">Подборка каталога</p><h2>Готовые наборы</h2><p>Средства для ухода за лицом или набор для купания и массажа малыша.</p><a class="button secondary" href="#catalog/gifts">Все наборы →</a></div>
+    <div class="grid gift-grid">${cards(["face-set", "baby-set"])}</div></section>
+  ${offerPanel()}
+  <section class="section-block order-panel"><h2>Как оформить заказ</h2><ol class="order-steps">
+    <li><strong>Выберите товары</strong><span>Добавьте нужный объём в корзину.</span></li>
+    <li><strong>Проверьте сумму</strong><span>Меняйте количество и посмотрите, как применяется скидка.</span></li>
+    <li><strong>Выберите доставку</strong><span>Сравните условия для пункта выдачи и курьера.</span></li>
+  </ol><div class="actions"><a class="button" href="#cart">Перейти в корзину →</a><a href="#delivery">Условия доставки</a></div></section>
+  <section class="guide-callout"><div><h2>Остались вопросы?</h2><p>Найдите контакты магазина и условия обращения по заказу.</p></div><a class="button secondary" href="#contacts">Контакты Somelove →</a></section>`;
 }
 
 function selectOptions(data, current) {
@@ -477,13 +589,19 @@ function delivery() {
   </div>`;
 }
 
-function guide() {
+function guide(key) {
+  if (key) {
+    const article = articles[key];
+    return `<p class="crumb"><a href="#home">Главная</a> / <a href="#guide">Журнал ухода</a></p>
+      <article class="journal-detail">
+        <div class="journal-lead">${photo(article.image)}<div><p class="eyebrow">${article.topic}</p><h1>${article.title}</h1><p>${article.lead}</p></div></div>
+        <div class="text-column journal-body">${article.paragraphs.map(paragraph => `<p>${paragraph}</p>`).join("")}
+        <a class="button secondary" href="${article.destination}">${article.link} →</a></div>
+      </article>`;
+  }
   return `${heading("Журнал ухода", "Короткие справки к выбору продукта, чтению состава и сортировке упаковки.")}
-    <div class="guide-grid">
-      <article><h2>Как читать INCI</h2><p>В карточке можно посмотреть перечень ингредиентов и сравнить его с этикеткой товара. Используйте вариант нужного объёма: характеристики могут меняться.</p><a href="#catalog">Сравнить составы →</a></article>
-      <article><h2>Что означает Dermatest</h2><p>Тест фиксирует реакцию участников в заданных условиях. Для молочка и масла доступны отдельные документы. При выборе сочетайте результаты теста с полным составом.</p><a href="#product/milk">Молочко и документ →</a></article>
-      <article><h2>Сортировка упаковки</h2><p>21 PAP обозначает картон, 5 PP — полипропилен, 2 HDPE — полиэтилен высокой плотности. Разделите части и проверьте, как их принимает местный пункт.</p>${external(shop + "/catalog/product-8.html", "Маркировка на карточке")}</article>
-    </div>
+    ${articleCards()}
+    <section class="section-block text-column"><h2>Что означает Dermatest</h2><p>Тест фиксирует реакцию участников в заданных условиях. Для молочка и масла доступны отдельные документы. При выборе сопоставьте результаты теста с полным составом.</p><a href="#product/milk">Молочко и документ →</a></section>
     <section class="guide-callout"><div><h2>Больше о продуктах</h2><p>Материалы и новости самого бренда доступны в официальном блоге.</p></div>${external(shop + "/blog", "Блог Somelove")}</section>`;
 }
 
@@ -517,15 +635,17 @@ function cartPage() {
     </article>`;
   }).join("");
   return header + `<div class="cart-layout"><div>${rows}</div><aside class="cart-summary">
-    <h2>Итого</h2><p><strong>${money(cartTotal())}</strong></p><p class="subtle">Доставка выбирается на следующем шаге.</p>
+    <h2>Итого</h2>${priceDetails()}<p class="subtle">Доставка выбирается на следующем шаге.</p>
+    <button class="offer-toggle" type="button" data-offer="${offerActive ? "remove" : "apply-here"}">${offerActive ? "Убрать учебную скидку" : "Применить учебную скидку 5%"}</button>
     <a class="button" href="#checkout">Оформить демозаказ →</a>
   </aside></div>`;
 }
 
 function checkoutSummary() {
   const threshold = shipping === "pickup" ? 2000 : 7000;
-  return cartTotal() >= threshold ? "Порог бесплатной доставки по условиям производителя достигнут." :
-    `До указанного производителем порога не хватает ${money(threshold - cartTotal())}. Точный тариф показывает официальный магазин.`;
+  const {total} = pricing();
+  return total >= threshold ? "Сумма в демо достигает указанного производителем порога бесплатной доставки." :
+    `Сумме в демо не хватает ${money(threshold - total)} до указанного порога. Точный тариф показывает официальный магазин.`;
 }
 
 function checkout() {
@@ -537,7 +657,7 @@ function checkout() {
       <label><input type="radio" name="shipping" value="courier"${shipping === "courier" ? " checked" : ""}> Курьерская доставка</label>
       <p id="shipping-note" role="status">${checkoutSummary()}</p><a href="#delivery">Условия официального магазина →</a>
     </fieldset>
-    <aside class="cart-summary"><h2>Сумма товаров</h2><p><strong>${money(cartTotal())}</strong> · ${cartQuantity()} шт.</p>
+    <aside class="cart-summary"><h2>Сумма заказа</h2>${priceDetails()}
       <button class="button" data-demo>Проверить заказ</button><p class="subtle" id="cart-confirm" aria-live="polite"></p>
       <a href="#cart">Вернуться в корзину</a>
     </aside></div>`;
@@ -549,6 +669,7 @@ function currentRoute() {
   const [page, key, extra] = location.hash.slice(1).split("/");
   if (!extra && page === "product" && Object.hasOwn(products, key)) return { page, key };
   if (!extra && page === "catalog" && (key === undefined || Object.hasOwn(categories, key))) return { page, key };
+  if (!extra && page === "guide" && Object.hasOwn(articles, key)) return { page, key };
   if (key === undefined && page !== "product" && Object.hasOwn(views, page)) return { page };
   return { page: "home" };
 }
@@ -611,7 +732,17 @@ main.addEventListener("change", event => {
 main.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) return;
-  const { add, save, change, key } = button.dataset;
+  const { add, save, change, key, offer } = button.dataset;
+  if (offer) {
+    offerActive = offer !== "remove";
+    storage.put(offerKey, offerActive);
+    if (offer === "apply" || offer === "continue") location.hash = cartQuantity() ? "#checkout" : "#catalog";
+    else {
+      render();
+      main.querySelector("[data-offer]")?.focus({ preventScroll: true });
+    }
+    return notify(offerActive ? "Учебная скидка 5 % активна" : "Учебная скидка отменена");
+  }
   if (Object.hasOwn(products, add)) {
     if ((cart[add] ?? 0) >= 99) return notify("В корзине максимум 99 единиц одной позиции.");
     cart[add] = (cart[add] ?? 0) + 1;
